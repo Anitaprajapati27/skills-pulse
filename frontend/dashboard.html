@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Skills Pulse - Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; color: #111827; }
+    header { background: #2563eb; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header button { background: #fff; color: #2563eb; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    h2 { margin: 0 0 4px; }
+    .sub { color: #6b7280; margin-bottom: 18px; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .stat, .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+    .stat .n { font-size: 26px; font-weight: bold; color: #2563eb; }
+    .stat .l { font-size: 12px; color: #6b7280; text-transform: uppercase; }
+    .layout { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    .panel { margin-bottom: 16px; }
+    .panel h3 { margin: 0 0 12px; font-size: 16px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip { border: 1px solid #d1d5db; background: #fff; padding: 5px 12px; border-radius: 16px; font-size: 13px; cursor: pointer; }
+    .chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .opp { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 10px; }
+    .opp .t { font-weight: bold; }
+    .opp .m { font-size: 13px; color: #6b7280; margin-top: 3px; }
+    .tag { font-size: 11px; background: #dbeafe; color: #1d4ed8; padding: 3px 8px; border-radius: 10px; height: fit-content; white-space: nowrap; }
+    .match { font-size: 13px; color: #15803d; font-weight: bold; white-space: nowrap; }
+    .bar-row { margin-bottom: 12px; font-size: 13px; }
+    .bar { background: #e5e7eb; border-radius: 6px; height: 8px; margin-top: 4px; overflow: hidden; }
+    .bar div { background: #2563eb; height: 100%; }
+    .bar.gap div { background: #f59e0b; }
+    ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; }
+    .person { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 10px; }
+    .person button { border: 1px solid #2563eb; color: #2563eb; background: #fff; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+    .badge { background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .note { font-size: 12px; color: #9ca3af; margin-top: 8px; }
+    #error { color: #b91c1c; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Skills Pulse</strong>
+    <button id="logout">Logout</button>
+  </header>
+
+  <main>
+    <h2 id="welcome">Loading...</h2>
+    <div class="sub" id="profileLine"></div>
+    <div id="error"></div>
+
+    <div class="stats">
+      <div class="stat"><div class="n">128</div><div class="l">New opportunities</div></div>
+      <div class="stat"><div class="n">6</div><div class="l">Skill gaps found</div></div>
+      <div class="stat"><div class="n">4</div><div class="l">Learning paths</div></div>
+      <div class="stat"><div class="n">23</div><div class="l">Connections</div></div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <h3>Recommended opportunities</h3>
+          <div class="chips" id="chips"></div>
+          <div id="opps"></div>
+        </div>
+        <div class="panel">
+          <h3>Future job trends</h3>
+          <div id="trends"></div>
+          <div class="note">Sample data. Will be replaced by AI predictions.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <h3>My profile</h3>
+          <div id="profile"></div>
+        </div>
+        <div class="panel">
+          <h3>Skill gap analysis</h3>
+          <div id="gaps"></div>
+          <div class="note">Sample data. Target role: Full Stack Developer.</div>
+        </div>
+        <div class="panel">
+          <h3>Suggested learning paths</h3>
+          <ul id="paths"></ul>
+        </div>
+        <div class="panel">
+          <h3>Network</h3>
+          <div id="network"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) location.href = 'index.html';
+
+    function logout() { localStorage.removeItem('token'); location.href = 'index.html'; }
+    document.getElementById('logout').onclick = logout;
+
+    // Escape text before putting it in innerHTML (prevents script injection)
+    const esc = (s) => String(s).replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const $ = (id) => document.getElementById(id);
+
+    // ---------- SAMPLE DATA (replace with API calls later) ----------
+    const opportunities = [
+      { type: 'Job', title: 'Junior Backend Developer', org: 'TechNova', where: 'Pune', match: 92 },
+      { type: 'Internship', title: 'Data Analyst Intern', org: 'InsightWorks', where: 'Remote', match: 88 },
+      { type: 'Hackathon', title: 'Smart India Hackathon', org: 'Govt. of India', where: 'Online', match: 85 },
+      { type: 'Competition', title: 'Code Sprint 2026', org: 'CodeArena', where: 'Online', match: 80 },
+      { type: 'Placement Drive', title: 'Campus Drive: Software Engineer', org: 'InfraSoft', where: 'Mumbai', match: 78 },
+      { type: 'Tender', title: 'Govt. Web Portal Development', org: 'State IT Dept.', where: 'Maharashtra', match: 70 },
+    ];
+    const gaps = [
+      { skill: 'Node.js', have: 70 }, { skill: 'SQL', have: 55 },
+      { skill: 'System Design', have: 25 }, { skill: 'Cloud (AWS)', have: 20 },
+    ];
+    const paths = ['Advanced SQL and PostgreSQL', 'System Design Basics', 'AWS Cloud Practitioner', 'REST API Security'];
+    const trends = [
+      { name: 'AI / Machine Learning Engineer', growth: 85 },
+      { name: 'Cloud and DevOps', growth: 72 },
+      { name: 'Cybersecurity Analyst', growth: 64 },
+      { name: 'Data Engineering', growth: 58 },
+    ];
+    const people = ['Riya Sharma (Data Analyst)', 'Amit Patil (Recruiter)', 'Neha Joshi (ML Engineer)'];
+
+    // ---------- RENDERERS ----------
+    function renderOpps(filter) {
+      const list = filter === 'All' ? opportunities : opportunities.filter(o => o.type === filter);
+      $('opps').innerHTML = list.map(o => `
+        <div class="opp">
+          <div>
+            <div class="t">${esc(o.title)}</div>
+            <div class="m">${esc(o.org)} • ${esc(o.where)}</div>
+            <span class="tag">${esc(o.type)}</span>
+          </div>
+          <div class="match">${o.match}% match</div>
+        </div>`).join('') || '<div class="m">Nothing here yet.</div>';
+    }
+
+    function renderChips() {
+      const types = ['All', ...new Set(opportunities.map(o => o.type))];
+      $('chips').innerHTML = types.map((t, i) =>
+        `<button class="chip ${i === 0 ? 'active' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join('');
+      $('chips').onclick = (e) => {
+        const t = e.target.dataset.t;
+        if (!t) return;
+        document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.t === t));
+        renderOpps(t);
+      };
+    }
+
+    function renderStatic() {
+      $('gaps').innerHTML = gaps.map(g => `
+        <div class="bar-row">${esc(g.skill)} <span style="float:right">${g.have}%</span>
+          <div class="bar ${g.have < 40 ? 'gap' : ''}"><div style="width:${g.have}%"></div></div>
+        </div>`).join('');
+      $('paths').innerHTML = paths.map(p => `<li>${esc(p)}</li>`).join('');
+      $('trends').innerHTML = trends.map(t => `
+        <div class="bar-row">${esc(t.name)} <span style="float:right">+${t.growth}% demand</span>
+          <div class="bar"><div style="width:${t.growth}%"></div></div>
+        </div>`).join('');
+      $('network').innerHTML = people.map(p =>
+        `<div class="person"><span>${esc(p)}</span><button>Connect</button></div>`).join('');
+    }
+
+    // ---------- REAL DATA: logged-in user from the backend ----------
+    async function loadUser() {
+      try {
+        const res = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+        const data = await res.json();
+        if (res.status === 401) return logout();
+        if (!res.ok) throw new Error(data.message);
+
+        const u = data.user;
+        const exp = new Date(JSON.parse(atob(token.split('.')[1])).exp * 1000);
+        $('welcome').textContent = 'Welcome, ' + u.name;
+        $('profileLine').textContent = 'Here is what is new for you today.';
+        $('profile').innerHTML = `
+          <div class="person"><span><b>${esc(u.name)}</b></span></div>
+          <div class="m" style="font-size:13px;color:#6b7280;word-break:break-all">${esc(u.email)}</div>
+          <p>${u.is_verified ? '<span class="badge">Email verified</span>' : 'Email not verified'}</p>
+          <div class="m" style="font-size:13px;color:#6b7280">Member since ${new Date(u.created_at).toLocaleDateString()}</div>
+          <div class="m" style="font-size:13px;color:#6b7280">Session expires ${exp.toLocaleTimeString()}</div>`;
+      } catch (e) {
+        $('error').textContent = 'Could not load your profile: ' + e.message;
+      }
+    }
+
+    renderChips();
+    renderOpps('All');
+    renderStatic();
+    loadUser();
+  </script>
+</body>
+</html>
